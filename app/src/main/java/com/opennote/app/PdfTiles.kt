@@ -1,5 +1,6 @@
 package com.opennote.app
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -14,6 +15,7 @@ import java.util.concurrent.Executors
 import kotlin.math.*
 
 /** Bounded previews and 512 px tiles. Cached bitmaps may still be held by a RenderThread display list. */
+@SuppressLint("StaticFieldLeak") // Holds the application context only, which lives as long as the process.
 internal object PdfTiles {
     private val worker = Executors.newSingleThreadExecutor()
     private val pending = ConcurrentHashMap<String, Long>()
@@ -28,8 +30,9 @@ internal object PdfTiles {
     private var backend: PdfRenderEngine? = null
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     fun initialize(value: Context) {
-        context = value
-        if (backend == null) backend = AndroidPdfRenderEngine(value)
+        val application = value.applicationContext
+        context = application
+        if (backend == null) backend = AndroidPdfRenderEngine(application)
     }
     fun engine(): PdfRenderEngine = requireNotNull(backend)
     private fun key(source: PdfSource) = "${source.id}/${source.page}"

@@ -18,7 +18,7 @@ class HiddenTableDeviceTest {
     @Test fun compactTablePanelKeepsCustomOpacityAndCommitsItsDraft() {
         var inserted: TableData? = null
         compose.setContent { MaterialTheme {
-            TableDialog(TableData(3, 4, fillColor = 0x804488CC.toInt()), {}, { inserted = it })
+            TableDialog(TableData(3, 4, fillColor = 0x804488CC.toInt()), {}, onInsert = { inserted = it })
         } }
         compose.onNode(isDialog()).assertDoesNotExist()
         compose.onNode(isPopup()).assertExists()
@@ -57,7 +57,7 @@ class HiddenTableDeviceTest {
     @Test fun columnOnlyHeaderCanChangeOpacityWithoutEnablingTheRow() {
         var inserted: TableData? = null
         compose.setContent { MaterialTheme {
-            TableDialog(TableData(3, 4, headerColumn = true), {}, { inserted = it })
+            TableDialog(TableData(3, 4, headerColumn = true), {}, onInsert = { inserted = it })
         } }
         compose.onNodeWithContentDescription("Header row").performClick()
         compose.onNodeWithContentDescription("Custom Header color").assertIsDisplayed().performClick()

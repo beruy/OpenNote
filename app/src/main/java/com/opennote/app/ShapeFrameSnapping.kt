@@ -71,7 +71,7 @@ internal fun snapFrameResize(strokes: List<Ink>, index: Int, handle: Int, raw: I
             val useWidth = width != null && (height == null || abs(width.delta / thresholdX) <= abs(height.delta / thresholdY))
             val dx = if (useWidth) wx else hx
             val dy = if (useWidth) wy else hy
-            val delta = if (useWidth) width!!.delta else height!!.delta
+            val delta = if (useWidth) width.delta else height!!.delta
             val squared = dx * dx + dy * dy
             if (squared < 1e-6f) return fallback()
             at = InkPoint(raw.x + delta * dx / squared, raw.y + delta * dy / squared)

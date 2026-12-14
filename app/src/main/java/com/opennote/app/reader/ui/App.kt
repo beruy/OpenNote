@@ -257,14 +257,6 @@ class AppState(val platform: Platform) {
     }
 }
 
-data class ReaderColors(val background: Color, val text: Color, val secondary: Color, val link: Color)
-
-fun readerColors(theme: ReadingTheme) = when (theme) {
-    ReadingTheme.LIGHT -> ReaderColors(Color(0xFFFFFFFF), Color(0xFF1B1B1F), Color(0xFF6B6B73), Color(0xFF1A5FB4))
-    ReadingTheme.SEPIA -> ReaderColors(Color(0xFFF5ECD7), Color(0xFF4A3B2A), Color(0xFF85725B), Color(0xFF8A4B12))
-    ReadingTheme.DARK -> ReaderColors(Color(0xFF141416), Color(0xFFD6D6DA), Color(0xFF8E8E96), Color(0xFF8AB4F8))
-}
-
 @Composable
 fun ReaderTheme(theme: ReadingTheme, content: @Composable () -> Unit) {
     val scheme = when (theme) {

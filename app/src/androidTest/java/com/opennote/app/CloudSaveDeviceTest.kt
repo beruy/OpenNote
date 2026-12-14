@@ -1,7 +1,6 @@
 package com.opennote.app
 
 import android.app.Application
-import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.ViewModelStore
 import androidx.test.platform.app.InstrumentationRegistry

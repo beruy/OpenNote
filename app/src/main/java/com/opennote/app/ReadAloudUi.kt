@@ -15,11 +15,11 @@ private val READ_ALOUD_SPEEDS = listOf(.75f, 1f, 1.25f, 1.5f, 2f)
 
 /** The read-aloud player: page and part, previous/play/next, speed, language and close. */
 @Composable
-internal fun ReadAloudBar(notes: NoteViewModel, grip: Modifier) {
+internal fun ReadAloudBar(notes: NoteViewModel, grip: PanelGrip) {
     val reader = notes.pageReader
     Surface(shape = RoundedCornerShape(20.dp), tonalElevation = 3.dp, shadowElevation = 8.dp) {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Grip(grip, "Move the read-aloud player")
+            Grip(grip)
             Column(Modifier.widthIn(min = 120.dp, max = 220.dp).padding(horizontal = 4.dp)) {
                 Text("Page ${notes.readAloudPage + 1}", fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(if (notes.readAloudLoading) "Reading the page…" else reader.status, maxLines = 2, overflow = TextOverflow.Ellipsis,

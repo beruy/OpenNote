@@ -5,9 +5,10 @@ import java.io.DataOutputStream
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
-import java.io.IOException
 import java.io.OutputStream
 import java.lang.ref.WeakReference
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import java.util.concurrent.Callable
 import java.util.concurrent.ExecutionException
@@ -224,7 +225,9 @@ class LibraryStore internal constructor(private val directory: File, private val
                 buffered.flush()
                 output.fd.sync()
             }
-            if (!temp.renameTo(target)) throw IOException("Could not replace ${target.name}")
+            // One atomic rename over the old file: rename(2) on Android; unlike File.renameTo it also
+            // replaces an existing file on Windows, where the JVM unit tests run.
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE)
         } catch (error: Exception) {
             temp.delete()
             throw error

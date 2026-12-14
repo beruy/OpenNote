@@ -621,7 +621,7 @@ class OrganizationUiTest {
             notes.createNotebook("Existing lecture"); existing = notes.library.selectedId!!
             notes.setPageHeading(0,PageHeading("Keep this content"))
         }
-        compose.onNodeWithText("Hey").assertIsDisplayed()
+        compose.onNodeWithText(HOME_TITLE).assertIsDisplayed()
         val preview = compose.onRoot().captureToImage().asAndroidBitmap()
         File(instrumentation.targetContext.filesDir,"home-preview.png").outputStream().use {
             preview.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it)

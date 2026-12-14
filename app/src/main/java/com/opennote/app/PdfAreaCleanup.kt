@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import androidx.core.graphics.createBitmap
 
 enum class PdfCleanupMode { REMOVE_MARKS, CLEAR_AREA }
 
@@ -130,7 +131,7 @@ private fun NoteDocument.cleanOriginalPdfArea(outline: List<InkPoint>, mode: Pdf
     val source = requireNotNull(PdfSource.parse(background.image))
     val width = 1600
     val height = (width * pageSize.height / pageSize.width).toInt().coerceIn(1,2800)
-    val bitmap = Bitmap.createBitmap(width,height,Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(width, height)
     try {
         androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(androidx.compose.ui.unit.Density(1f),
             androidx.compose.ui.unit.LayoutDirection.Ltr,androidx.compose.ui.graphics.Canvas(android.graphics.Canvas(bitmap)),

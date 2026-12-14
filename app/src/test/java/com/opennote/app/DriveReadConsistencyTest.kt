@@ -1,7 +1,6 @@
 package com.opennote.app
 
 import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLDecoder
 import org.junit.Assert.*
 import org.junit.Test

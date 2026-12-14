@@ -3,6 +3,7 @@ package com.opennote.app
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
 import org.junit.Assert.*
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 
 class LazyCloudBaselineTest {
@@ -30,6 +31,8 @@ class LazyCloudBaselineTest {
     }
 
     @Test fun aLazyCheckpointKeepsReadingItsOwnFileAfterItIsReplaced() {
+        // Replacing a file that is still open for reading works on Android (Linux) only; Windows refuses it.
+        assumeFalse(System.getProperty("os.name").orEmpty().startsWith("Windows"))
         val file = Files.createTempFile("baseline", ".oncb").toFile()
         val replacement = Files.createTempFile("baseline-next", ".oncb").toFile()
         try {

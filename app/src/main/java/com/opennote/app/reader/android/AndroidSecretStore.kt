@@ -12,6 +12,7 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import androidx.core.content.edit
 
 /**
  * Keeps secrets encrypted with an AES key that never leaves the Android Keystore, so the stored
@@ -53,12 +54,12 @@ class AndroidSecretStore(context: Context) : SecretStore {
             return
         }
         if (value.isNullOrEmpty()) {
-            prefs.edit().remove(name).apply()
+            prefs.edit { remove(name) }
             return
         }
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key())
         val encrypted = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
-        prefs.edit().putString(name, Base64.encodeToString(encrypted, Base64.NO_WRAP)).apply()
+        prefs.edit { putString(name, Base64.encodeToString(encrypted, Base64.NO_WRAP)) }
     }
 }

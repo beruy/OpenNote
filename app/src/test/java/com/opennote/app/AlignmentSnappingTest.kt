@@ -123,7 +123,7 @@ class AlignmentSnappingTest {
         val edge = snapObjectResize(listOf(moving,image(.6f,.6f,.7f,.7f)),setOf(0),
             SelectionBounds(.1f,.1f,.598f,.3f),-1,1,false,.005f,.005f,page)
         assertEquals(.6f,edge.bounds.maxX,1e-6f);assertEquals(.3f,edge.bounds.maxY,0f)
-        assertEquals(.1f,edge.alignmentX!!.start,1e-6f);assertEquals(.7f,edge.alignmentX!!.end,1e-6f)
+        assertEquals(.1f,edge.alignmentX!!.start,1e-6f);assertEquals(.7f,edge.alignmentX.end,1e-6f)
     }
 
     @Test fun tiesAreIndependentOfObjectOrderAndSideButtonUsesOnlyTheStylusBit() {

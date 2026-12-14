@@ -18,6 +18,8 @@ import kotlin.math.roundToInt
 import org.json.JSONArray
 import org.json.JSONObject
 import ru.noties.jlatexmath.JLatexMathDrawable
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.scale
 
 /**
  * A typeset formula is a picture whose text holds its LaTeX source after this prefix. Files, sync, export and older
@@ -38,7 +40,7 @@ internal fun typesetFormula(latex: String, color: Int, textSize: Float = 96f): B
     val drawable = JLatexMathDrawable.builder(latex).textSize(textSize).color(color).padding(8).build()
     val width = drawable.intrinsicWidth.coerceIn(1, 4096)
     val height = drawable.intrinsicHeight.coerceIn(1, 4096)
-    Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+    createBitmap(width, height).also { bitmap ->
         drawable.setBounds(0, 0, width, height)
         drawable.draw(Canvas(bitmap))
     }
@@ -184,7 +186,7 @@ internal object FormulaRecognizer {
 
     /** Pixels as the model's DeiT processor prepares them: RGB, channels first, scaled to -1..1. */
     private fun pixelValues(bitmap: Bitmap): FloatBuffer {
-        val scaled = Bitmap.createScaledBitmap(bitmap, IMAGE_SIZE, IMAGE_SIZE, true)
+        val scaled = bitmap.scale(IMAGE_SIZE, IMAGE_SIZE)
         val area = IMAGE_SIZE * IMAGE_SIZE
         val colors = IntArray(area)
         scaled.getPixels(colors, 0, IMAGE_SIZE, 0, 0, IMAGE_SIZE, IMAGE_SIZE)
@@ -203,8 +205,8 @@ internal fun renderFormulaStrokes(strokes: List<Ink>, page: PageSize): Bitmap {
     val height = ((box.maxY - box.minY) * page.height).coerceAtLeast(1f)
     val margin = maxOf(width, height) * .06f + 4f
     val scale = 768f / (maxOf(width, height) + 2 * margin)
-    val bitmap = Bitmap.createBitmap(((width + 2 * margin) * scale).roundToInt().coerceAtLeast(16),
-        ((height + 2 * margin) * scale).roundToInt().coerceAtLeast(16), Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(((width + 2 * margin) * scale).roundToInt().coerceAtLeast(16),
+        ((height + 2 * margin) * scale).roundToInt().coerceAtLeast(16))
     val canvas = Canvas(bitmap)
     canvas.drawColor(android.graphics.Color.WHITE)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

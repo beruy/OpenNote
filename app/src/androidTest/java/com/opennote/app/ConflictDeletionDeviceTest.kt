@@ -8,10 +8,10 @@ import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Tasks
 import java.io.File
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Assume.assumeFalse
 import org.junit.Test
+import java.util.concurrent.TimeUnit
 
 class ConflictDeletionDeviceTest {
     @Test fun deletionSurvivesRestartAndPeerTransfer() {

@@ -1,5 +1,6 @@
 package com.opennote.app
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
 import android.os.Looper
@@ -8,11 +9,12 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 
 /** Lazy native text uses the existing text selection, search, link and bookmark representation. */
+@SuppressLint("StaticFieldLeak") // Holds the application context only, which lives as long as the process.
 internal object PdfMetadata {
     private var context: Context? = null
     private val pages = ConcurrentHashMap<String, String>()
     private val navigation = ConcurrentHashMap<String, PdfNavigation>()
-    fun initialize(value: Context) { context = value }
+    fun initialize(value: Context) { context = value.applicationContext }
     fun anchor(id: String, page: Int): String = UUID.nameUUIDFromBytes("$id/$page".toByteArray()).toString()
 
     fun read(source: PdfSource): String {

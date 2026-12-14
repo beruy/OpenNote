@@ -11,6 +11,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Locale
 import org.json.JSONObject
+import androidx.core.graphics.withTranslation
 
 // ---- Documents on the page ----
 // A PDF or Office document can be placed on the open page in two ways:
@@ -162,7 +163,7 @@ internal fun officeCardPicture(file: AttachedFile): String {
         val width = CARD_WIDTH - 240 - 40
         val layout = StaticLayout.Builder.obtain(file.name, 0, file.name.length, title, width)
             .setMaxLines(3).setEllipsize(TextUtils.TruncateAt.END).setAlignment(Layout.Alignment.ALIGN_NORMAL).build()
-        canvas.save(); canvas.translate(240f, 44f); layout.draw(canvas); canvas.restore()
+        canvas.withTranslation(240f, 44f) { layout.draw(this) }
         val detail = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF5F6B7A.toInt(); textSize = 32f }
         canvas.drawText("${file.label} · ${fileSizeLabel(file.bytes)}", 40f, CARD_HEIGHT - 96f, detail)
         canvas.drawText("Tap Open file to view", 40f, CARD_HEIGHT - 48f, detail)

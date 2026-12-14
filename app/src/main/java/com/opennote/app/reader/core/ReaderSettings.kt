@@ -8,12 +8,7 @@ enum class ReadingTheme { LIGHT, SEPIA, DARK }
 
 /** Reading preferences shared by all books. */
 data class ReaderSettings(
-    val fontScale: Float = 1.0f,
-    val lineSpacing: Float = 1.5f,
-    val serif: Boolean = true,
     val theme: ReadingTheme = ReadingTheme.LIGHT,
-    val margin: Int = 24,
-    val justify: Boolean = false,
     /** Shows PDF pages with inverted colors when the theme is dark. */
     val pdfNight: Boolean = false,
     /** Claude model used for explanations (see ClaudeModel). */
@@ -39,12 +34,7 @@ data class ReaderSettings(
 ) {
     fun save(dir: File) {
         val p = Properties()
-        p["fontScale"] = fontScale.toString()
-        p["lineSpacing"] = lineSpacing.toString()
-        p["serif"] = serif.toString()
         p["theme"] = theme.name
-        p["margin"] = margin.toString()
-        p["justify"] = justify.toString()
         p["pdfNight"] = pdfNight.toString()
         p["claudeModel"] = claudeModel
         p["answerTurkish"] = answerTurkish.toString()
@@ -67,12 +57,7 @@ data class ReaderSettings(
             runCatching { file.inputStream().use(p::load) }
             val d = ReaderSettings()
             return ReaderSettings(
-                fontScale = p.getProperty("fontScale")?.toFloatOrNull()?.coerceIn(0.6f, 2.5f) ?: d.fontScale,
-                lineSpacing = p.getProperty("lineSpacing")?.toFloatOrNull()?.coerceIn(1.0f, 2.4f) ?: d.lineSpacing,
-                serif = p.getProperty("serif")?.toBooleanStrictOrNull() ?: d.serif,
                 theme = runCatching { ReadingTheme.valueOf(p.getProperty("theme")) }.getOrDefault(d.theme),
-                margin = p.getProperty("margin")?.toIntOrNull()?.coerceIn(0, 120) ?: d.margin,
-                justify = p.getProperty("justify")?.toBooleanStrictOrNull() ?: d.justify,
                 pdfNight = p.getProperty("pdfNight")?.toBooleanStrictOrNull() ?: d.pdfNight,
                 claudeModel = p.getProperty("claudeModel")?.takeIf { it.isNotBlank() } ?: d.claudeModel,
                 answerTurkish = p.getProperty("answerTurkish")?.toBooleanStrictOrNull() ?: d.answerTurkish,

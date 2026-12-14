@@ -45,11 +45,11 @@ private val READ_ALOUD_MARK = Color(0x55FFC83D)
 
 /** The player of the toolbar's read-aloud: page and sentence, previous/play/next, voices and stop. */
 @Composable
-internal fun NotebookReadAloudBar(reading: NotebookReadAloud, onVoices: () -> Unit, onClose: () -> Unit, grip: Modifier) {
+internal fun NotebookReadAloudBar(reading: NotebookReadAloud, onVoices: () -> Unit, onClose: () -> Unit, grip: PanelGrip) {
     val controller = reading.controller
     Surface(shape = RoundedCornerShape(20.dp), tonalElevation = 3.dp, shadowElevation = 8.dp) {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Grip(grip, "Move the read-aloud player")
+            Grip(grip)
             Column(Modifier.widthIn(min = 160.dp, max = 340.dp).padding(horizontal = 4.dp)) {
                 Text("Page ${reading.page + 1}", fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 val caption = reading.message ?: controller.current?.text ?: if (controller.loading) "Preparing the voice…" else ""

@@ -26,6 +26,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 
+/** The heading of the library's home screen. */
+internal const val HOME_TITLE = "Think. Create. Discover."
+
 @Composable
 fun NotebookLibraryScreen(notes: NoteViewModel) {
     val files = LocalFileActions.current
@@ -196,8 +199,8 @@ fun NotebookLibraryScreen(notes: NoteViewModel) {
                 Column(Modifier.padding(horizontal = 24.dp, vertical = 16.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(folder?.let(notes.library::folderName) ?: "Hey", style = MaterialTheme.typography.displaySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
-                            Text(if (folder != null) notes.library.folderPath(folder!!) else "What’s still on your mind?",
+                            Text(folder?.let(notes.library::folderName) ?: HOME_TITLE, style = MaterialTheme.typography.displaySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Serif)
+                            if (folder != null) Text(notes.library.folderPath(folder!!),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         val searchOpen = searching || query.isNotEmpty()
@@ -561,20 +564,6 @@ fun NotebookLibraryScreen(notes: NoteViewModel) {
             }
             dialog = null
         }) { Text("Save") } }, dismissButton = { TextButton(onClick = { dialog = null }) { Text("Cancel") } })
-}
-
-@Composable
-private fun LibraryDestination(label: String, icon: InterfaceIcon, selected: Boolean, count: Int, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = RoundedCornerShape(12.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-        contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            InterfaceGlyph(icon, color = LocalContentColor.current)
-            Text(label, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge)
-            Text("$count", style = MaterialTheme.typography.labelMedium)
-        }
-    }
 }
 
 /** A stalled Drive sync stays visible on the library screen instead of only inside the sync dialog. */

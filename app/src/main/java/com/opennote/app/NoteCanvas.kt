@@ -3,24 +3,15 @@ package com.opennote.app
 import android.os.SystemClock
 import androidx.compose.ui.input.pointer.motionEventSpy
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import kotlin.math.abs
 import androidx.compose.foundation.layout.BoxScope
@@ -612,9 +603,9 @@ fun NoteCanvas(
                         return
                     }
                     // Rotation/rounding controls are not geometric anchors.
-                    val point=if(handle in 0..3 || ink.shape!!.kind.editsPoints && handle in ink.shape.controls.indices)
+                    val point=if(handle in 0..3 || ink.shape.kind.editsPoints && handle in ink.shape.controls.indices)
                         shapeAligned(raw,setOf(index)) else raw
-                    val spec = ink.shape!!.moveHandle(handle, point, ink.width,pageSize, notes.shapeKeepAspect && !stylusSnapDisabled)
+                    val spec = ink.shape.moveHandle(handle, point, ink.width,pageSize, notes.shapeKeepAspect && !stylusSnapDisabled)
                     handlePreview = index to ink.withShapeOutline(spec, pageSize)
                     return
                 }

@@ -1470,7 +1470,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
                         val current = library.books.firstOrNull { it.id == bookId && !library.isNotebookTrashed(it) }
                         current == null || !current.copy(notebook = pages).sameCloudContent(current)
                     }) {
-                        from?.add(step)
+                        from.add(step)
                         showMessage("Cannot undo this move because an affected notebook changed. Undo those edits first.")
                         return
                     }
@@ -1607,7 +1607,7 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     val placedSelectionActive: Boolean get() = placedSession.active
     private var selectedObjects by mutableStateOf(emptySet<Int>())
     /** How far the current selection has been turned (degrees); its frame turns with it. A new selection starts upright. */
-    var selectionAngle by mutableStateOf(0f)
+    var selectionAngle by mutableFloatStateOf(0f)
         private set
 
     var selection: Set<Int>
@@ -2385,10 +2385,6 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
     /** What Copy or Cut last took, shown in the Library under "From clipboard". */
     val clipboardPreview: LibraryElement? get() = clipboard.takeIf { it.isNotEmpty() }?.let {
         elementFromSelection("Clipboard", NoteDocument(strokes = it, undo = emptyList(), pageSize = clipboardPageSize), it.indices.toSet())
-    }
-    fun saveClipboardToLibrary(name: String) {
-        val element = clipboardPreview?.copy(name = name.trim().ifEmpty { "Element" }.take(60)) ?: return
-        if (libraryElements.size < MAX_LIBRARY_ELEMENTS) saveLibraryElements(libraryElements + element)
     }
     fun copySelection(cut: Boolean = false) {
         clipboardPageSize = document.pageSize
@@ -3695,9 +3691,6 @@ class NoteViewModel(application: Application) : AndroidViewModel(application) {
         clipRectangle = selectionOptions.rectangle
     }
     fun startClipping() { pdfTextAreaMode = false; magicAreaMode = false; screenshotMode = false; clipping = true; selection = emptySet() }
-    fun startScreenshot() {
-        pdfTextAreaMode = false; magicAreaMode = false; screenshotMode = true; clipping = true; clipRectangle = selectionOptions.rectangle; selection = emptySet()
-    }
     fun cancelClipping() { clipping = false; screenshotMode = false; magicAreaMode = false; pdfTextAreaMode = false }
     /** Turns the part of this page inside [outline] (normalized) into a new picture on top of it. */
     fun clipArea(outline: List<InkPoint>, screenScale: Float = viewportState.value.scale) {

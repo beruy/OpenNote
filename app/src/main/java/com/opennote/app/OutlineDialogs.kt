@@ -80,14 +80,3 @@ fun OutlineDialog(notes: NoteViewModel,onDismiss: () -> Unit) {
         } }
     }
 }
-
-@Composable
-internal fun OutlineFilterPicker(selected: OutlineFilter, onSelect: (OutlineFilter) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        OutlineFilter.entries.forEach { filter ->
-            FilterChip(selected = selected == filter, onClick = { onSelect(filter) },
-                label = { Text(filter.label) })
-        }
-    }
-}

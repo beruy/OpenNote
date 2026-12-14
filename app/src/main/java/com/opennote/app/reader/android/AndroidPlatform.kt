@@ -37,6 +37,8 @@ import java.io.File
 import java.io.IOException
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.core.graphics.createBitmap
+import androidx.core.net.toUri
 
 class AndroidPlatform(private val link: ReaderActivityLink, context: Context) : Platform {
     /** The OpenNote activity on screen; the file picker and links need it. */
@@ -59,7 +61,7 @@ class AndroidPlatform(private val link: ReaderActivityLink, context: Context) : 
         val width = drawable.intrinsicWidth
         val height = drawable.intrinsicHeight
         if (width <= 0 || height <= 0) return null
-        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(width, height)
         drawable.setBounds(0, 0, width, height)
         drawable.draw(Canvas(bitmap))
         bitmap.asImageBitmap()
@@ -107,7 +109,7 @@ class AndroidPlatform(private val link: ReaderActivityLink, context: Context) : 
     }
 
     override fun openUrl(url: String) {
-        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
     }
 
     @Composable
@@ -142,7 +144,7 @@ private class AndroidPdfDoc(private val file: File) : PdfDoc {
         check(!closed) { "PDF closed" }
         renderer.openPage(index).use { page ->
             val height = (widthPx * page.height.toFloat() / page.width).roundToInt().coerceAtLeast(1)
-            val bitmap = Bitmap.createBitmap(widthPx, height, Bitmap.Config.ARGB_8888)
+            val bitmap = createBitmap(widthPx, height)
             bitmap.eraseColor(android.graphics.Color.WHITE)
             page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
             bitmap.asImageBitmap()
@@ -158,9 +160,8 @@ private class AndroidPdfDoc(private val file: File) : PdfDoc {
             val regionHeight = (box.height * page.height).coerceAtLeast(1f)
             // Up to 6x (432 dpi) so small equations stay sharp, limited by the size Claude accepts.
             val scale = min(6f, min(maxSidePx / regionWidth, maxSidePx / regionHeight))
-            val bitmap = Bitmap.createBitmap(
+            val bitmap = createBitmap(
                 (regionWidth * scale).roundToInt().coerceAtLeast(1), (regionHeight * scale).roundToInt().coerceAtLeast(1),
-                Bitmap.Config.ARGB_8888,
             )
             bitmap.eraseColor(android.graphics.Color.WHITE)
             val matrix = Matrix().apply {

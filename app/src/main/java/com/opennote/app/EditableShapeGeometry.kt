@@ -65,9 +65,6 @@ fun shapeSpecFromFrame(kind: ShapeKind, frame: List<InkPoint>, rotation: Float=0
     return ShapeSpec(kind,turned,0f,detail,corners)
 }
 
-fun ShapeSpec.withLineHead(start: Boolean, head: LineHead): ShapeSpec =
-    if (!kind.hasLineHeads) this else if(start) copy(startHead=head) else copy(endHead=head)
-
 fun headTangentAnchor(points: List<InkPoint>, start: Boolean): InkPoint {
     val ordered=if(start) points else points.asReversed()
     val tip=ordered.first()

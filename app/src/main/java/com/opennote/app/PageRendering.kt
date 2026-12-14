@@ -14,7 +14,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 
-private val RuleColor = Color(0xFFC9D6EA)
 private val DotColor = Color(0xFFAFBDD2)
 private val MarginColor = Color(0xFFF0B8BE)
 // Page units: the page is 1000 wide, roughly an A4 sheet at 4.76 units per millimetre.

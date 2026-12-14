@@ -9,6 +9,7 @@ import android.os.*
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import androidx.core.graphics.createBitmap
 
 internal interface PdfRenderEngine {
     fun inspect(id: String): List<Pair<Int, Int>>
@@ -124,7 +125,7 @@ class PdfRenderService : Service() {
                     require(width in 1..2048 && height in 1..2048)
                     val fullWidth = request.data.getFloat("fullWidth"); val fullHeight = request.data.getFloat("fullHeight")
                     require(fullWidth.isFinite() && fullHeight.isFinite() && fullWidth > 0 && fullHeight > 0)
-                    val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                    val image = createBitmap(width, height)
                     bitmap = image
                     image.eraseColor(android.graphics.Color.WHITE)
                     val matrix = Matrix().apply {

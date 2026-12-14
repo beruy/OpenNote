@@ -2,7 +2,6 @@ package com.opennote.app
 
 import java.util.Base64
 import java.util.UUID
-import org.json.JSONArray
 import org.json.JSONObject
 
 /** PDF backgrounds share the existing locked image frame. Ink points remain normalized, top-left origin. */

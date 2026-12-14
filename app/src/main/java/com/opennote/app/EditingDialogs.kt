@@ -1,7 +1,6 @@
 package com.opennote.app
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -239,23 +238,6 @@ fun GoToPageDialog(notes: NoteViewModel, onDismiss: () -> Unit) {
 }
 
 @Composable
-fun PageExportDialog(notes: NoteViewModel, onDismiss: () -> Unit) {
-    val files = LocalFileActions.current
-    var range by rememberSaveable { mutableStateOf("1-${notes.notebook.pages.size}") }
-    val pages = remember(range, notes.notebook.pages.size) { parsePageRange(range, notes.notebook.pages.size) }
-    AlertDialog(onDismissRequest = onDismiss, title = { Text("Export selected pages") }, text = {
-        Column {
-            OutlinedTextField(range, { range = it.take(5000) }, label = { Text("Page ranges") }, singleLine = true,
-                supportingText = { Text("Example: 1-3, 5. Available: 1–${notes.notebook.pages.size}") },
-                isError = pages == null)
-            Text("${pages?.size ?: 0} pages selected", style = MaterialTheme.typography.bodySmall)
-        }
-    }, confirmButton = { TextButton(enabled = pages != null, onClick = {
-        pages?.let { files.export("pdf:${it.joinToString(",")}") }; onDismiss()
-    }) { Text("Export PDF") } }, dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
-}
-
-@Composable
 fun PaperStyleDialog(notes: NoteViewModel, onDismiss: () -> Unit) {
     var template by rememberSaveable { mutableStateOf(notes.document.template) }
     var color by rememberSaveable { mutableIntStateOf(notes.document.paperStyle.color) }
@@ -407,45 +389,4 @@ fun RotationDialog(notes: NoteViewModel, onDismiss: () -> Unit) {
                 }
             }
         })
-}
-
-@Composable
-fun ImageCropDialog(notes: NoteViewModel, onDismiss: () -> Unit) {
-    val image = notes.selection.singleOrNull()?.let { notes.document.strokes.getOrNull(it) }
-        ?.takeIf { it.tool == InkTool.IMAGE && !it.locked }?.originalImage()
-    if (image == null) { LaunchedEffect(Unit) { onDismiss() };return }
-    var left by rememberSaveable { mutableFloatStateOf(0f) }
-    var top by rememberSaveable { mutableFloatStateOf(0f) }
-    var right by rememberSaveable { mutableFloatStateOf(1f) }
-    var bottom by rememberSaveable { mutableFloatStateOf(1f) }
-    val crop = ImageCrop(left,top,right,bottom)
-    AlertDialog(onDismissRequest = onDismiss,title = { Text("Crop image") },text = {
-        Column(Modifier.heightIn(max = 580.dp).verticalScroll(rememberScrollState())) {
-            Canvas(Modifier.fillMaxWidth().height(180.dp).background(androidx.compose.ui.graphics.Color(0xFFE2E5EA))) {
-                val view = PageViewport(size.width,size.height,pageSize = notes.document.pageSize)
-                drawMedia(image,view)
-                val frame = cropFrame(image.points,crop)
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    frame.forEachIndexed { index,p ->
-                        val at = view.toScreen(InkPoint(p.x*notes.document.pageSize.width,p.y*notes.document.pageSize.height))
-                        if (index == 0) moveTo(at.x,at.y) else lineTo(at.x,at.y)
-                    }
-                    close()
-                }
-                drawPath(path,androidx.compose.ui.graphics.Color(0xFF2456D9),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
-            }
-            Text("The blue frame is the area to keep.",style = MaterialTheme.typography.bodySmall)
-            Text("Left edge: ${(left*100).toInt()}%")
-            StandardSlider(left,{ left = it },valueRange = 0f..(right-0.01f).coerceAtLeast(0.001f))
-            Text("Right edge: ${(right*100).toInt()}%")
-            StandardSlider(right,{ right = it },valueRange = (left+0.01f).coerceAtMost(0.999f)..1f)
-            Text("Top edge: ${(top*100).toInt()}%")
-            StandardSlider(top,{ top = it },valueRange = 0f..(bottom-0.01f).coerceAtLeast(0.001f))
-            Text("Bottom edge: ${(bottom*100).toInt()}%")
-            StandardSlider(bottom,{ bottom = it },valueRange = (top+0.01f).coerceAtMost(0.999f)..1f)
-            Text("You can restore the original from the crop toolbar.",style = MaterialTheme.typography.bodySmall)
-        }
-    },confirmButton = { TextButton(onClick = { notes.cropSelectedImage(crop);onDismiss() }) { Text("Crop") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } })
 }

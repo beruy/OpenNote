@@ -6,12 +6,12 @@ import com.google.android.gms.auth.api.identity.AuthorizationRequest
 import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
 import com.google.android.gms.tasks.Tasks
-import java.net.HttpURLConnection
 import java.net.URL
-import java.util.concurrent.TimeUnit
 import org.junit.Assert.*
 import org.junit.Assume.assumeFalse
 import org.junit.Test
+import java.net.HttpURLConnection
+import java.util.concurrent.TimeUnit
 
 /** Reads the existing private Wi-Fi key only. Never creates, changes, prints or uploads a key. */
 class LocalSyncCredentialAuditDeviceTest {

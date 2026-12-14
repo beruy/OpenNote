@@ -1,7 +1,6 @@
 package com.opennote.app
 
 import android.app.Application
-import android.content.Context
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.core.content.FileProvider

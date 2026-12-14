@@ -35,56 +35,62 @@ internal fun MathPanels(notes: NoteViewModel) {
         val width = with(density) { maxWidth.toPx() }
         val height = with(density) { maxHeight.toPx() }
         if (notes.showMathBar) FloatingPanel(notes, "math_bar", Offset(with(density) { 24.dp.toPx() }, with(density) { 76.dp.toPx() }),
-            width, height) { grip -> MathSymbolBar(notes, grip) }
+            width, height, "Move the symbol bar") { grip -> MathSymbolBar(notes, grip) }
         if (notes.showCalculator) FloatingPanel(notes, "calculator",
             Offset((width - with(density) { 436.dp.toPx() }).coerceAtLeast(0f), with(density) { 150.dp.toPx() }),
-            width, height) { grip -> CalculatorPanel(notes, grip) }
+            width, height, "Move the calculator") { grip -> CalculatorPanel(notes, grip) }
         if (notes.showLayers) FloatingPanel(notes, "layers",
             Offset((width - with(density) { 356.dp.toPx() }).coerceAtLeast(0f), with(density) { 120.dp.toPx() }),
-            width, height) { grip -> LayersPanel(notes, grip) }
+            width, height, "Move the layers window") { grip -> LayersPanel(notes, grip) }
         if (notes.readAloudActive) FloatingPanel(notes, "read_aloud",
             Offset(((width - with(density) { 640.dp.toPx() }) / 2).coerceAtLeast(0f), (height - with(density) { 140.dp.toPx() }).coerceAtLeast(0f)),
-            width, height) { grip -> ReadAloudBar(notes, grip) }
+            width, height, "Move the read-aloud player") { grip -> ReadAloudBar(notes, grip) }
         if (reader != null && reading != null) FloatingPanel(notes, "reader_read_aloud",
             Offset(((width - with(density) { 720.dp.toPx() }) / 2).coerceAtLeast(0f), (height - with(density) { 140.dp.toPx() }).coerceAtLeast(0f)),
-            width, height) { grip ->
+            width, height, "Move the read-aloud player") { grip ->
             NotebookReadAloudBar(reading, onVoices = { reader.showSettings(notes) }, onClose = reader::stopNotebookReading, grip = grip)
         }
     }
 }
 
-/** A panel at a remembered place; dragging its grip moves it, and it always keeps a corner on screen. */
+/**
+ * A panel at a remembered place; dragging its grip moves it, and it always keeps a corner on screen.
+ * [content] places the grip (described by [gripDescription]) where the panel wants it.
+ */
 @Composable
 private fun FloatingPanel(notes: NoteViewModel, key: String, default: Offset, width: Float, height: Float,
-    content: @Composable (Modifier) -> Unit) {
+    gripDescription: String, content: @Composable (PanelGrip) -> Unit) {
     var offset by remember(key) { mutableStateOf(notes.panelOffset(key) ?: default) }
     val margin = with(LocalDensity.current) { 64.dp.toPx() }
     fun kept(value: Offset) = Offset(value.x.coerceIn(0f, (width - margin).coerceAtLeast(0f)),
         value.y.coerceIn(0f, (height - margin).coerceAtLeast(0f)))
-    val grip = Modifier.pointerInput(key, width, height) {
+    val drag = Modifier.pointerInput(key, width, height) {
         detectDragGestures(onDragEnd = { notes.savePanelOffset(key, offset) }) { change, drag ->
             change.consume()
             offset = kept(offset + drag)
         }
     }
-    Box(Modifier.offset { kept(offset).let { IntOffset(it.x.roundToInt(), it.y.roundToInt()) } }) { content(grip) }
+    Box(Modifier.offset { kept(offset).let { IntOffset(it.x.roundToInt(), it.y.roundToInt()) } }) { content(PanelGrip(drag, gripDescription)) }
 }
 
+/** The drag handle of a floating panel: the gesture that moves the panel and its spoken description. */
+internal class PanelGrip(val drag: Modifier, val description: String)
+
 @Composable
-internal fun Grip(grip: Modifier, description: String) {
-    Box(grip.size(36.dp).semantics { contentDescription = description }, contentAlignment = Alignment.Center) {
+internal fun Grip(grip: PanelGrip) {
+    Box(grip.drag.size(36.dp).semantics { contentDescription = grip.description }, contentAlignment = Alignment.Center) {
         Text("⠿", fontSize = 20.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 @Composable
-private fun MathSymbolBar(notes: NoteViewModel, grip: Modifier) {
-    var group by remember { mutableStateOf(0) }
+private fun MathSymbolBar(notes: NoteViewModel, grip: PanelGrip) {
+    var group by remember { mutableIntStateOf(0) }
     var info by remember { mutableStateOf<String?>(null) }
     Surface(Modifier.widthIn(max = 760.dp), shape = RoundedCornerShape(14.dp), tonalElevation = 3.dp, shadowElevation = 6.dp) {
         Column(Modifier.padding(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Grip(grip, "Move the symbol bar")
+                Grip(grip)
                 // The tabs scroll sideways when they do not fit, so the close button always stays visible.
                 Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MATH_SYMBOL_GROUPS.forEachIndexed { index, (name, _) ->
@@ -127,12 +133,12 @@ private val CALCULATOR_KEYS: List<List<CalculatorKey>> = listOf(
         CalculatorKey("Insert", 2f) { it.insertCalculatorResult() }))
 
 @Composable
-private fun CalculatorPanel(notes: NoteViewModel, grip: Modifier) {
+private fun CalculatorPanel(notes: NoteViewModel, grip: PanelGrip) {
     if (notes.calculatorMinimized) {
         // A small chip in the calculator's place; dragging its grip moves it, tapping it opens the calculator again.
         Surface(shape = RoundedCornerShape(24.dp), tonalElevation = 3.dp, shadowElevation = 8.dp) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Grip(grip, "Move the calculator")
+                Grip(grip)
                 Row(Modifier.clip(RoundedCornerShape(24.dp)).clickable { notes.minimizeCalculator(false) }
                     .padding(start = 4.dp, end = 14.dp, top = 8.dp, bottom = 8.dp)
                     .semantics { contentDescription = "Open the calculator" }, verticalAlignment = Alignment.CenterVertically) {
@@ -151,7 +157,7 @@ private fun CalculatorPanel(notes: NoteViewModel, grip: Modifier) {
     Surface(Modifier.width(420.dp), shape = RoundedCornerShape(16.dp), tonalElevation = 3.dp, shadowElevation = 8.dp) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Grip(grip, "Move the calculator")
+                Grip(grip)
                 Text("Calculator", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 TextButton(onClick = notes::toggleCalculatorDegrees) {

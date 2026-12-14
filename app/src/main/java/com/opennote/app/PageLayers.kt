@@ -72,12 +72,12 @@ internal fun NoteDocument.moveLayer(index: Int, up: Boolean): NoteDocument {
 
 /** The layers window: tap a layer to select it; arrows move it one place; the buttons send it to the front or back. */
 @androidx.compose.runtime.Composable
-internal fun LayersPanel(notes: NoteViewModel, grip: Modifier) {
+internal fun LayersPanel(notes: NoteViewModel, grip: PanelGrip) {
     val entries = remember(notes.document.strokes) { notes.document.layerEntries() }
     Surface(Modifier.width(340.dp).heightIn(max = 520.dp), shape = RoundedCornerShape(14.dp), tonalElevation = 3.dp, shadowElevation = 6.dp) {
         Column(Modifier.padding(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Grip(grip, "Move the layers window")
+                Grip(grip)
                 Text("Layers", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
                 IconButton(onClick = notes::toggleLayers) { AppGlyph(AppIcon.CLOSE, description = "Close layers") }
             }

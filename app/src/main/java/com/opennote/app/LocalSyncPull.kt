@@ -311,8 +311,6 @@ internal class LocalPullOffer(patch: LocalSyncPatch, index: LocalPageIndex) {
     val pdfChunkBytes = nextChunks.filterKeys { it !in nextMedia }.values.sum()
     /** Preserve the existing decoded-object budget; PDF file chunks are streamed separately from disk. */
     val expandedLibraryBytes = 16L * patch.next.books.size + nextPages.size * 4L + distinctPageBytes + nextMedia.values.sum()
-    /** Full encoded transport budget, including distinct original-PDF chunks exactly once. */
-    val transferLibraryBytes = expandedLibraryBytes + pdfChunkBytes
     val largestBooks = patch.next.books.map { book ->
         val descriptions = book.notebook.pages.indices.map { nextPages.getValue(index.hashOf(book.notebook, it)).description }.distinctBy { it.hash }
         val assets = buildMap {
