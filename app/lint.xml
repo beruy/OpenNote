@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!--
+        Audited Bouncy Castle 1.86: JcaJceUtils$1 is an optional EST certificate-enrolment
+        helper, reached through JcaJceUtils.getTrustAllTrustManager(). PDFBox and OpenNote
+        never call the EST package. OpenNote uses the platform HTTPS trust configuration.
+        Limit this exception to this dependency version. Application code and future
+        dependency versions must continue to be checked.
+    -->
+    <issue id="TrustAllX509TrustManager">
+        <ignore path="**/bcpkix-jdk15to18-1.86.jar" />
+    </issue>
+</lint>

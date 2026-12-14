@@ -1,0 +1,27 @@
+Unmodified font files from the official Google Fonts repository.
+Pinned commit: 6c1dbe27dcf7d817d4b62cec033ba77fa8e2a5ec
+
+caveat.ttf
+Source: https://raw.githubusercontent.com/google/fonts/6c1dbe27dcf7d817d4b62cec033ba77fa8e2a5ec/ofl/caveat/Caveat%5Bwght%5D.ttf
+SHA-256: 0bdb6b660482d31531b3945849fba5916b3ef8695da7024a9e6b9ee3c4157988
+License: caveat_OFL.txt
+
+dancing_script.ttf
+Source: https://raw.githubusercontent.com/google/fonts/6c1dbe27dcf7d817d4b62cec033ba77fa8e2a5ec/ofl/dancingscript/DancingScript%5Bwght%5D.ttf
+SHA-256: 21808625578fe8d8cd10cb684be546dca077b27cd03a53a2f1ec11dc743c924c
+License: dancing_script_OFL.txt
+
+pacifico.ttf
+Source: https://raw.githubusercontent.com/google/fonts/6c1dbe27dcf7d817d4b62cec033ba77fa8e2a5ec/ofl/pacifico/Pacifico-Regular.ttf
+SHA-256: 5b6c0d5334a7bf77dea52b975c5a0c408878c0f7115ed5b6fb151f634b7bf701
+License: pacifico_OFL.txt
+
+patrick_hand.ttf
+Source: https://raw.githubusercontent.com/google/fonts/6c1dbe27dcf7d817d4b62cec033ba77fa8e2a5ec/ofl/patrickhand/PatrickHand-Regular.ttf
+SHA-256: 0f173b3e6cb6d1af25babf7f0057c5ac4ee11f9992b0469bb817e967ef4ad0fc
+License: patrick_hand_OFL.txt
+
+shadows_into_light.ttf
+Source: https://raw.githubusercontent.com/google/fonts/6c1dbe27dcf7d817d4b62cec033ba77fa8e2a5ec/ofl/shadowsintolight/ShadowsIntoLight.ttf
+SHA-256: 1347863151acdc00fa281daaba1a3543dbce5870b55f9cf7479a15bb84007681
+License: shadows_into_light_OFL.txt

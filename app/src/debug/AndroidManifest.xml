@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Debug-only, synthetic rendering data: never opens or changes the user's library. -->
+        <activity android:name=".InkBenchmarkActivity" android:exported="true" />
+        <activity android:name=".ShapePreviewActivity" android:exported="true" />
+        <activity android:name=".TrashPreviewActivity" android:exported="true" />
+        <activity android:name=".ToolbarPreviewActivity" android:exported="true" />
+        <activity android:name=".ShapeInteractionPreviewActivity" android:exported="true" />
+        <activity android:name=".PagePullPreviewActivity" android:exported="true" />
+    </application>
+</manifest>

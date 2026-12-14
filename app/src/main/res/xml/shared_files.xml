@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Temporary copies of exported files that are being shared. -->
+    <cache-path name="shared" path="shared/" />
+    <!-- Photos taken with the camera app for the Image window. -->
+    <cache-path name="camera" path="camera/" />
+    <!-- Books in the reader's library, imported into a notebook with "Add to notes". -->
+    <files-path name="reader-books" path="reader/books/" />
+</paths>

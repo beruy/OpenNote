@@ -1,0 +1,29 @@
+*.iml
+.gradle
+/local.properties
+/.opennote-signing/
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+# IDE settings are machine-specific
+/.idea/*
+!/.idea/.gitignore
+.kotlin
+
+# Working notes, prompts, results and reviews stay on this computer only.
+/*.md
+!/README.md
+!/NOTICE.md
+!/AGENTS.md
+!/CLAUDE.md
+/*.diff
+/.video-review/
