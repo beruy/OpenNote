@@ -16,6 +16,7 @@ import com.opennote.app.reader.ui.ReadAloudController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -29,6 +30,8 @@ import kotlin.math.min
  * "Equation N" and figures, tables and reference lists left out; its typed text boxes follow.
  * Other pages read their typed text, or for a scanned picture, the recognized text.
  * Reading goes on in the background with media controls, and the editor follows the page.
+ * Reading resumes at the sentence where it last stopped in the notebook; the player can also start
+ * at the top of a page, at the beginning of the notebook or at a sentence the user taps (see [pick]).
  */
 class NotebookReadAloud(
     private val state: AppState,
@@ -72,6 +75,15 @@ class NotebookReadAloud(
     private val referencesBefore = HashMap<Int, Boolean>()
     private var nextPage = 0
     private var closed = false
+    /** The latest request to start reading somewhere; a newer one replaces it. */
+    private var starting: Job? = null
+
+    /** True while the next tap on the page chooses the sentence to read from. */
+    var picking by mutableStateOf(false)
+        private set
+
+    /** Where reading stopped in this notebook, kept with the reader's bookmarks: "page:0:sentence start". */
+    private val heardKey = "notebook:$bookId"
 
     /** Called when there turned out to be nothing to read, so the player can go away. */
     var onEnded: (() -> Unit)? = null
@@ -79,6 +91,7 @@ class NotebookReadAloud(
     init {
         controller.onHeard = { unit, _ ->
             highlight = layouts[unit.block]?.let { layout -> unit.block to layout.boxes(unit.start, unit.end) }
+            runCatching { state.bookmarks.setHeard(heardKey, "${unit.block}:0:${unit.text.take(40)}") }
             if (unit.block != page) {
                 page = unit.block
                 // Follow the reading in the editor while this notebook is still the open one.
@@ -96,10 +109,16 @@ class NotebookReadAloud(
         }
     }
 
-    /** Starts reading at the top of page [from]. */
-    fun start(from: Int) {
+    /**
+     * Starts reading page [from]: with [resume], at the sentence where reading last stopped when that
+     * was on this page, otherwise at the top. The editor turns to the page.
+     */
+    fun start(from: Int, resume: Boolean = true) {
+        picking = false
+        if (controller.playing) controller.pause()
         page = from
-        scope.launch {
+        starting?.cancel()
+        starting = scope.launch {
             var p = from
             while (p < pages.size && p - from <= 3) {
                 val units = try {
@@ -114,7 +133,8 @@ class NotebookReadAloud(
                 if (units.isNotEmpty()) {
                     nextPage = p + 1
                     page = p
-                    controller.start(units)
+                    showInEditor(p)
+                    controller.start(units, if (resume && p == from) resumeIndex(p, units) else 0)
                     return@launch
                 }
                 p++
@@ -125,10 +145,78 @@ class NotebookReadAloud(
         }
     }
 
+    /** The page (0-based) where reading last stopped in this notebook, or null when it was never read. */
+    fun stoppedPage(): Int? =
+        state.bookmarks.heard(heardKey)?.substringBefore(':')?.toIntOrNull()?.takeIf { it in pages.indices }
+
+    /** Goes back to the sentence where reading last stopped, on whatever page it was. */
+    fun resumeWhereStopped() {
+        start(stoppedPage() ?: return, resume = true)
+    }
+
+    private fun showInEditor(index: Int) {
+        if (notes.library.selectedId == bookId && notes.notebook.current != index) notes.openPage(index)
+    }
+
+    /** The sentence of [units] (on [page]) where reading last stopped, or 0. */
+    private fun resumeIndex(page: Int, units: List<SpeechUnit>): Int {
+        val stopped = state.bookmarks.heard(heardKey)?.split(':', limit = 3) ?: return 0
+        if (stopped.size < 3 || stopped[0].toIntOrNull() != page) return 0
+        return units.indexOfFirst { it.text.take(40) == stopped[2] }.coerceAtLeast(0)
+    }
+
+    /** Pauses reading; the next tap on a page chooses the sentence to read from. */
+    fun pick() {
+        controller.pause()
+        picking = true
+    }
+
+    fun cancelPick() {
+        picking = false
+    }
+
+    /**
+     * Reads from the sentence at ([x], [y]) on page [index] (fractions of the page): the sentence
+     * under the tap, or the nearest one. A page without positions (recognized text) starts at the top.
+     */
+    fun startAt(index: Int, x: Float, y: Float) {
+        picking = false
+        starting?.cancel()
+        starting = scope.launch {
+            val units = try {
+                unitsFor(index)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                notes.showMessage("Could not read page ${index + 1}: ${e.message ?: e::class.simpleName}")
+                return@launch
+            }
+            if (closed) return@launch
+            if (units.isEmpty()) {
+                notes.showMessage("No text to read on this page. Handwriting is not read aloud.")
+                return@launch
+            }
+            val layout = layouts[index]
+            fun distance(box: Box): Float {
+                val dx = max(0f, max(box.left - x, x - box.right))
+                val dy = max(0f, max(box.top - y, y - box.bottom))
+                return dx * dx + dy * dy
+            }
+            val chosen = units.indices.minByOrNull { i ->
+                layout?.boxes(units[i].start, units[i].end)?.minOfOrNull(::distance) ?: Float.MAX_VALUE
+            }?.takeIf { layout != null } ?: 0
+            nextPage = index + 1
+            page = index
+            controller.start(units, chosen)
+        }
+    }
+
     fun close() {
         if (closed) return
         closed = true
+        picking = false
         highlight = null
+        starting?.cancel()
         controller.close()
         val open = analyzers.values.toList()
         analyzers.clear()

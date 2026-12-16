@@ -281,7 +281,12 @@ class ReadAloudController(
 
 /** Play/pause and sentence skipping, shown while reading aloud; [caption] is the sentence being read. */
 @Composable
-fun ReadAloudBar(controller: ReadAloudController, caption: String?, modifier: Modifier = Modifier) {
+fun ReadAloudBar(
+    controller: ReadAloudController,
+    caption: String?,
+    modifier: Modifier = Modifier,
+    options: @Composable () -> Unit = {},
+) {
     Surface(modifier = modifier, color = MaterialTheme.colorScheme.secondaryContainer, shadowElevation = 6.dp) {
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().height(64.dp).padding(horizontal = 8.dp),
@@ -304,6 +309,7 @@ fun ReadAloudBar(controller: ReadAloudController, caption: String?, modifier: Mo
                 overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodySmall,
             )
+            options()
             IconButton(onClick = { controller.stop() }) { Icon(AppIcons.Stop, Strings.stopReading) }
         }
     }

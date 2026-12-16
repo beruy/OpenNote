@@ -3,6 +3,7 @@ package com.opennote.app.reader.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.offset
@@ -52,8 +53,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -67,6 +71,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -202,6 +207,9 @@ private fun PdfPages(state: AppState, book: BookEntry, pdf: OpenPdf) {
             onHeard = { unit, number -> state.bookmarks.setHeard(book.id, "${unit.block}:$number:${unit.text.take(40)}") }
         }
     }
+    /** True while the next tap on a page chooses the sentence to read from. */
+    var picking by remember { mutableStateOf(false) }
+    LaunchedEffect(reader.active) { if (!reader.active) picking = false }
     var showBookmarks by remember { mutableStateOf(false) }
     var bookmarks by remember { mutableStateOf(state.bookmarks.of(book.id)) }
     /** The sentence being read aloud; highlighted on its page. */
@@ -301,9 +309,12 @@ private fun PdfPages(state: AppState, book: BookEntry, pdf: OpenPdf) {
     /**
      * Reads the page aloud from its text (equations and figure labels left out), then the next pages
      * without a pause between them. With [resume], reading continues from the sentence where it
-     * stopped last time on that page.
+     * stopped last time on that page; with [tap] (fractions of the page), from the sentence there or
+     * the nearest one.
      */
-    fun readFrom(page: Int, resume: Boolean = false) {
+    fun readFrom(page: Int, resume: Boolean = false, tap: Pair<Float, Float>? = null) {
+        picking = false
+        if (reader.playing) reader.pause()
         scope.launch {
             var p = page
             while (p < count && p - page <= 3) {
@@ -332,7 +343,22 @@ private fun PdfPages(state: AppState, book: BookEntry, pdf: OpenPdf) {
                         null
                     }
                     reader.onFinished = null
-                    reader.start(units, if (resume && p == page) resumeIndex(p, units) else 0)
+                    val first = when {
+                        p != page -> 0
+                        tap != null -> {
+                            val (x, y) = tap
+                            units.indices.minByOrNull { i ->
+                                analysis.boxesFor(units[i].start, units[i].end).minOfOrNull { box ->
+                                    val dx = max(0f, max(box.left - x, x - box.right))
+                                    val dy = max(0f, max(box.top - y, y - box.bottom))
+                                    dx * dx + dy * dy
+                                } ?: Float.MAX_VALUE
+                            } ?: 0
+                        }
+                        resume -> resumeIndex(p, units)
+                        else -> 0
+                    }
+                    reader.start(units, first)
                     prepareAhead(p + 1)
                     return@launch
                 }
@@ -461,6 +487,7 @@ private fun PdfPages(state: AppState, book: BookEntry, pdf: OpenPdf) {
                         onRegion = { region -> explain(index, region) },
                         highlight = heard?.takeIf { it.block == index && it.end > it.start }
                             ?.let { unit -> analyses[index]?.boxesFor(unit.start, unit.end) }.orEmpty(),
+                        onTap = if (picking) { x, y -> readFrom(index, tap = x to y) } else null,
                     )
                 }
             }
@@ -539,7 +566,33 @@ private fun PdfPages(state: AppState, book: BookEntry, pdf: OpenPdf) {
             }
         }
         if (reader.active) {
-            ReadAloudBar(reader, reader.current?.text, Modifier.align(Alignment.BottomCenter).fillMaxWidth())
+            ReadAloudBar(reader, if (picking) Strings.tapToStart else reader.current?.text,
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                var open by remember { mutableStateOf(false) }
+                IconButton(onClick = { if (picking) picking = false else open = true }) {
+                    Icon(AppIcons.Hand, if (picking) Strings.cancelStartFrom else Strings.startFrom,
+                        tint = if (picking) MaterialTheme.colorScheme.primary else LocalContentColor.current)
+                }
+                DropdownMenu(open, { open = false }) {
+                    val stopped = remember(open) {
+                        state.bookmarks.heard(book.id)?.substringBefore(':')?.toIntOrNull()?.takeIf { open && it in 0 until count }
+                    }
+                    if (stopped != null) {
+                        DropdownMenuItem(text = { Text(Strings.whereStopped(stopped + 1)) },
+                            leadingIcon = { Icon(AppIcons.Bookmark, null) },
+                            onClick = { open = false; readFrom(stopped, resume = true) })
+                    }
+                    DropdownMenuItem(text = { Text(Strings.topOfPage(currentPage + 1)) },
+                        leadingIcon = { Icon(AppIcons.File, null) },
+                        onClick = { open = false; readFrom(currentPage) })
+                    DropdownMenuItem(text = { Text(Strings.beginningOfBook) },
+                        leadingIcon = { Icon(AppIcons.Contents, null) },
+                        onClick = { open = false; readFrom(0) })
+                    DropdownMenuItem(text = { Text(Strings.tappedSentence) },
+                        leadingIcon = { Icon(AppIcons.Hand, null) },
+                        onClick = { open = false; reader.pause(); picking = true })
+                }
+            }
         }
     }
     val current = request
@@ -644,7 +697,9 @@ private fun PdfPageView(
     doc: PdfDoc, index: Int, size: PageSize, width: Dp, night: Boolean, density: Float,
     regions: List<PageRegion>, analyzing: Boolean, selecting: Boolean, onRegion: (PageRegion) -> Unit,
     highlight: List<RegionBox> = emptyList(),
+    onTap: ((Float, Float) -> Unit)? = null,
 ) {
+    val tapped by rememberUpdatedState(onTap)
     val target = renderWidth(width.value * density, size)
     var bitmap by remember(index) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(index, target) {
@@ -659,6 +714,11 @@ private fun PdfPageView(
     val selectionColor = MaterialTheme.colorScheme.primary
     Box(
         Modifier.width(width).aspectRatio(1f / size.aspect).background(if (night) Color.Black else Color.White)
+            // While choosing where to read from, a tap picks the sentence (fractions of the page).
+            .pointerInput(onTap != null) {
+                if (onTap == null) return@pointerInput
+                detectTapGestures { tap -> tapped?.invoke(tap.x / this.size.width, tap.y / this.size.height) }
+            }
             .pointerInput(selecting) {
                 if (!selecting) return@pointerInput
                 detectDragGestures(

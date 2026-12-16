@@ -48,7 +48,7 @@ internal fun MathPanels(notes: NoteViewModel) {
         if (reader != null && reading != null) FloatingPanel(notes, "reader_read_aloud",
             Offset(((width - with(density) { 720.dp.toPx() }) / 2).coerceAtLeast(0f), (height - with(density) { 140.dp.toPx() }).coerceAtLeast(0f)),
             width, height, "Move the read-aloud player") { grip ->
-            NotebookReadAloudBar(reading, onVoices = { reader.showSettings(notes) }, onClose = reader::stopNotebookReading, grip = grip)
+            NotebookReadAloudBar(reading, shownPage = notes.notebook.current, onVoices = { reader.showSettings(notes) }, onClose = reader::stopNotebookReading, grip = grip)
         }
     }
 }

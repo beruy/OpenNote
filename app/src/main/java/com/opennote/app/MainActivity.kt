@@ -519,7 +519,7 @@ private fun NoteScreenContent(notes: NoteViewModel, onToolAnchor: (String) -> Un
                         overlay = { view ->
                             // The sentence being read aloud with the reader's voices.
                             LocalReader.current?.notebookReading?.takeIf { it.bookId == notes.library.selectedId }
-                                ?.let { reading -> ReadAloudHighlight(reading, view, index ?: notes.notebook.current) }
+                                ?.let { reading -> ReadAloudOverlay(reading, view, index ?: notes.notebook.current) }
                             // Typing happens on the page itself, also when pages follow one another.
                             inline?.let { edit ->
                                 InlineTextEditor(edit, edit.index?.let { document.strokes.getOrNull(it) }, view,
