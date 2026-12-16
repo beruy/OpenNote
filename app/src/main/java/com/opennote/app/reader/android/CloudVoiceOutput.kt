@@ -9,6 +9,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URI
 
 /** Reads each sentence with a DeepInfra speech model (MiMo or Chatterbox Turbo) and the user's key. */
@@ -25,6 +26,10 @@ internal class CloudVoiceOutput(
         } catch (e: Busy) {
             // The model had no free capacity: wait a little and ask once more.
             delay(2_000)
+            synthesize(text)
+        } catch (e: SocketTimeoutException) {
+            // A slow answer or a dropped connection (mobile data, Wi-Fi changing): ask once more.
+            delay(1_000)
             synthesize(text)
         }
         return Audio(AudioTools.trimAndFade(samples, rate), rate)
