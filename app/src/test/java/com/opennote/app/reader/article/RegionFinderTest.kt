@@ -109,6 +109,36 @@ class RegionFinderTest {
     }
 
     @Test
+    fun chapterNumberTwoLinesTallDoesNotMixTheTitleLines() {
+        // A book's chapter opening: a 45 pt "2" beside a 24 pt title on two lines, then the authors.
+        val glyphs = ArrayList<Glyph>()
+        glyphs += line("2", 77.5f, 102f, size = 45f)
+        glyphs += line("Introduction to", 112.5f, 86.6f, size = 24f)
+        glyphs += line("2D Materials", 112.5f, 117.1f, size = 24f)
+        glyphs += line("Roberta Amendola and Amit Acharjee", 112.5f, 154.7f, size = 13f)
+        val speech = RegionFinder.analyze(glyphs, emptyList(), 442f, 663f).speech
+        assertTrue(speech, speech.startsWith("2 Introduction to 2D Materials"))
+        assertTrue(speech, speech.contains("Roberta Amendola"))
+    }
+
+    @Test
+    fun leavesOutABookRunningHeadButKeepsATitleNearTheTop() {
+        val glyphs = ArrayList<Glyph>()
+        // A book page: page number and running head at 6 % of the page, then body text.
+        glyphs += line("2", 52f, 43f, size = 11f)
+        glyphs += line("Machine Learning in 2D Materials Science", 230f, 43f, size = 11f)
+        for (k in 0 until 30) glyphs += line("body text of the chapter that goes on for a whole line", 52f, 70f + 12f * k, size = 10f)
+        val speech = RegionFinder.analyze(glyphs, emptyList(), 442f, 663f).speech
+        assertTrue(speech, !speech.contains("Machine Learning"))
+        // An article whose large title starts near the top is still read.
+        val article = ArrayList<Glyph>()
+        article += line("Kondo physics in nanoribbons", 52f, 50f, size = 18f)
+        for (k in 0 until 30) article += line("body text of the article that goes on for a whole line", 52f, 90f + 12f * k, size = 10f)
+        val articleSpeech = RegionFinder.analyze(article, emptyList(), 442f, 663f).speech
+        assertTrue(articleSpeech, articleSpeech.startsWith("Kondo physics"))
+    }
+
+    @Test
     fun readsLeftColumnBeforeRightColumn() {
         val text = analyzeSample().text
         assertTrue(text.indexOf("Introduction") < text.indexOf("Figure 1"))

@@ -168,6 +168,8 @@ object RegionFinder {
     fun analyze(glyphs: List<Glyph>, graphics: List<Box>, pageWidth: Float, pageHeight: Float): PageAnalysis {
         if (pageWidth <= 0f || pageHeight <= 0f) return PageAnalysis(emptyList(), "", "")
         val rows = buildRows(glyphs.filter { it.size > 0.5f && it.text.isNotEmpty() }, pageWidth)
+        // The size of the body text: most characters on the page.
+        val bodySize = glyphs.filter { it.text.isNotBlank() }.map { it.size }.sorted().let { it.getOrElse(it.size / 2) { 0f } }
         val segments = rows.flatMap { it.segments }
         val regions = ArrayList<PageRegion>()
 
@@ -230,6 +232,9 @@ object RegionFinder {
                 skipped.any { cx in it.left..it.right && cy in it.top..it.bottom } -> null
                 // Page numbers and running heads at the very top or bottom of the page.
                 (cy < pageHeight * 0.06f || cy > pageHeight * 0.94f) && segment.text.length < 100 -> null
+                // A running head a little lower, in the top tenth: short and no larger than the body text
+                // (a title there is set larger and is read).
+                cy < pageHeight * 0.10f && segment.size <= bodySize * 1.15f && segment.text.length < 100 -> null
                 (cy < pageHeight * 0.12f || cy > pageHeight * 0.85f) && segment.text.trim().matches(Regex("""\d{1,4}""")) -> null
                 else -> segment to segment.text.replace(Regex("""\(cid:\d+\)"""), "").trim()
             }
@@ -294,12 +299,17 @@ object RegionFinder {
             }
         }
         fun overlap(band: FloatArray, b: Box) = min(band[1], b.bottom) - max(band[0], b.top)
-        /** The band that overlaps the glyph by at least 45 % of the smaller height, overlapping most. */
+        /**
+         * The band that overlaps the glyph by at least 45 % of the smaller height, overlapping most.
+         * Glyphs of very different sizes never share a line: a chapter number or drop cap two lines
+         * tall would otherwise join both lines next to it and interleave their letters.
+         */
         fun sameLine(g: Glyph): Int {
             val b = g.box
             var best = -1
             var bestOverlap = 0f
             for (i in lines.indices) {
+                if (max(g.size, bands[i][2]) > min(g.size, bands[i][2]) * 1.6f) continue
                 val o = overlap(bands[i], b)
                 if (o > min(bands[i][1] - bands[i][0], b.height) * 0.45f && o > bestOverlap) {
                     bestOverlap = o
