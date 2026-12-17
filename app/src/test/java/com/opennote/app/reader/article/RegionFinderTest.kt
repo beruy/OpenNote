@@ -139,6 +139,21 @@ class RegionFinderTest {
     }
 
     @Test
+    fun leavesOutFigureAndTableCaptionsButNotAParagraphAboutAFigure() {
+        val speech = analyzeSample().speech
+        assertTrue(speech, !speech.contains("Density of states"))
+        assertTrue(speech, !speech.contains("Anderson parameters"))
+        // A paragraph that starts with "Figure 2 shows" below a drawing is still read.
+        val glyphs = ArrayList<Glyph>()
+        for (k in 0 until 10) glyphs += line("body text of the article that goes on for a whole line", 52f, 60f + 12f * k, size = 10f)
+        glyphs += line("Figure 2 shows the density of states of the ribbon", 52f, 330f, size = 10f)
+        for (k in 1 until 10) glyphs += line("body text of the article that goes on for a whole line", 52f, 330f + 12f * k, size = 10f)
+        val drawing = listOf(Box(60f, 200f, 380f, 310f))
+        val about = RegionFinder.analyze(glyphs, drawing, 442f, 663f).speech
+        assertTrue(about, about.contains("Figure 2 shows the density"))
+    }
+
+    @Test
     fun readsLeftColumnBeforeRightColumn() {
         val text = analyzeSample().text
         assertTrue(text.indexOf("Introduction") < text.indexOf("Figure 1"))

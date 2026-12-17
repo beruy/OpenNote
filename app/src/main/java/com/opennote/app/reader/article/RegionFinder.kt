@@ -199,11 +199,16 @@ object RegionFinder {
                 FIG_CAPTION.find(segment.text.trim())?.let { match ->
                     figureFor(segment, rows, rowIndex, clusters, usedClusters, pageHeight, skipped)?.let { box ->
                         regions += PageRegion(RegionKind.FIGURE, box.inflate(4f).scaled(1 / pageWidth, 1 / pageHeight).clamped01(), match.groupValues[1])
+                        // The caption is not read aloud either, unless the line may be a paragraph that
+                        // only starts with "Figure 2 shows ...".
+                        if (surelyCaption(segment, match, bodySize)) skipped += paragraphBelow(segment, rows, rowIndex)
                     }
                 }
                 TABLE_CAPTION.find(segment.text.trim())?.let { match ->
                     tableFor(segment, rows, rowIndex, graphics, pageHeight, skipped)?.let { box ->
                         regions += PageRegion(RegionKind.TABLE, box.inflate(4f).scaled(1 / pageWidth, 1 / pageHeight).clamped01(), match.groupValues[1])
+                        // A table was found below it, so the line is its caption: not read aloud.
+                        skipped += Box(box.left, segment.box.top, box.right, segment.box.bottom).union(paragraphBelow(segment, rows, rowIndex))
                     }
                 }
             }
@@ -232,9 +237,10 @@ object RegionFinder {
                 skipped.any { cx in it.left..it.right && cy in it.top..it.bottom } -> null
                 // Page numbers and running heads at the very top or bottom of the page.
                 (cy < pageHeight * 0.06f || cy > pageHeight * 0.94f) && segment.text.length < 100 -> null
-                // A running head a little lower, in the top tenth: short and no larger than the body text
-                // (a title there is set larger and is read).
-                cy < pageHeight * 0.10f && segment.size <= bodySize * 1.15f && segment.text.length < 100 -> null
+                // A running head a little lower, still above the text: short and no larger than the body
+                // text (a title there is set larger and is read). Below 7.5 % of the page the first lines
+                // of the text begin, such as a "References" heading.
+                cy < pageHeight * 0.075f && segment.size <= bodySize * 1.15f && segment.text.length < 100 -> null
                 (cy < pageHeight * 0.12f || cy > pageHeight * 0.85f) && segment.text.trim().matches(Regex("""\d{1,4}""")) -> null
                 else -> segment to segment.text.replace(Regex("""\(cid:\d+\)"""), "").trim()
             }
@@ -513,6 +519,19 @@ object RegionFinder {
         return Box(captionBlock.left, top, captionBlock.right, captionBlock.bottom)
     }
 
+    /**
+     * Whether a line starting with "Figure N" is a caption and not a paragraph about the figure:
+     * "FIGURE"/"FIG." in capitals, a number followed by ".", ":", "|" or a dash, or type smaller
+     * than the body text.
+     */
+    private fun surelyCaption(segment: Segment, match: MatchResult, bodySize: Float): Boolean {
+        val text = segment.text.trim()
+        if (text.startsWith("FIG")) return true
+        val after = text.substring(match.range.last + 1).trimStart()
+        if (after.isEmpty() || after[0] in ".:|\u2013\u2014") return true
+        return bodySize > 0f && segment.size < bodySize * 0.95f
+    }
+
     private fun textJustAbove(segment: Segment, rows: List<Row>, rowIndex: Int): Boolean {
         for (k in rowIndex - 1 downTo max(0, rowIndex - 3)) {
             for (other in rows[k].segments) {
@@ -532,6 +551,8 @@ object RegionFinder {
                 it.box.xOverlap(first.box) > min(it.box.width, first.box.width) * 0.5f && abs(it.box.left - first.box.left) < 24f
             } ?: break
             if (next.box.top - lastBottom > first.size * 0.9f) break
+            // Body text in a different size right below is not part of the caption.
+            if (abs(next.size - first.size) > first.size * 0.15f) break
             val top = lastBottom
             if (rules.any { it.top >= top - 1f && it.bottom <= next.box.top + 1f && it.xOverlap(next.box) > 0f }) break
             box = box.union(next.box)
