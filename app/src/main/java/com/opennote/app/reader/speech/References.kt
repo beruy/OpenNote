@@ -37,6 +37,32 @@ object References {
         return years >= 1 && (initials >= 2 || LINK.containsMatchIn(text) || YEAR_TITLE.containsMatchIn(text) || commas >= 3.5f)
     }
 
+    /** Whether [text] (a page) begins with what reads like entries of a reference list. */
+    fun continuesList(text: String): Boolean =
+        text.split('\n').map { it.trim() }.firstOrNull { it.length >= 40 }?.let(::looksLikeReference) ?: false
+
+    /**
+     * Whether page [index] begins inside a reference list, for reading that starts on it without the
+     * pages before it having been read. Only a page that begins like a reference list is checked: the
+     * pages before it, given by [speechOf] (null where there is none), are looked at back to the one
+     * where the list began, at most [limit] pages.
+     */
+    inline fun startsInside(index: Int, limit: Int = 30, speechOf: (Int) -> String?): Boolean {
+        if (!continuesList(speechOf(index) ?: return false)) return false
+        val before = ArrayList<String>()
+        var k = index - 1
+        while (k >= 0 && index - k <= limit) {
+            val text = speechOf(k) ?: break
+            before.add(0, text)
+            // A page that begins with ordinary text, or has the heading, is where to start from.
+            if (!continuesList(text) || text.split('\n').any { isHeading(it) }) break
+            k--
+        }
+        var inside = false
+        for (text in before) inside = blank(text, inside).second
+        return inside
+    }
+
     /** Ordinary writing: long enough, and without the names and years that fill a reference list. */
     private fun isProse(paragraph: String): Boolean {
         val text = paragraph.trim()

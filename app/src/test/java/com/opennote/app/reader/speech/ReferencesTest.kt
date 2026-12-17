@@ -21,6 +21,19 @@ class ReferencesTest {
     }
 
     @Test
+    fun readingThatStartsInTheMiddleOfAReferenceListKnowsItIsInside() {
+        val entry = "[21] A.T. Le, S.-Y. Pung, S. Sreekantan, A. Matsuda, Mechanisms of removal, Heliyon 5 (2019) e01440."
+        val pages = listOf(prose, "$prose\nREFERENCES\n$entry", "$entry\n$entry", "$entry\n$entry")
+        assertFalse(References.startsInside(1) { pages.getOrNull(it) })
+        assertTrue(References.startsInside(2) { pages.getOrNull(it) })
+        assertTrue(References.startsInside(3) { pages.getOrNull(it) })
+        // A page that begins with ordinary text is not looked at further.
+        assertFalse(References.startsInside(0) { pages.getOrNull(it) })
+        // Text full of initials after ordinary pages, without a heading, is not a reference list.
+        assertFalse(References.startsInside(1) { listOf(prose, entry).getOrNull(it) })
+    }
+
+    @Test
     fun recognisesReferenceStyles() {
         assertTrue(References.looksLikeReference("[21] A.T. Le, S.-Y. Pung, S. Sreekantan, A. Matsuda, Mechanisms of removal, Heliyon 5 (2019) e01440."))
         assertTrue(References.looksLikeReference("13. Xue, Y., et al., Opening two-dimensional materials for energy conversion. Advanced Energy Materials, 2017. 7(19): pp. 1602684."))

@@ -265,8 +265,10 @@ private fun PdfPages(state: AppState, book: BookEntry, pdf: OpenPdf) {
      * The page's text for reading aloud, with any reference list blanked out (positions unchanged,
      * for highlighting). A list that runs on from the page before is known once that page was read.
      */
-    fun readableSpeech(page: Int, analysis: PageAnalysis): String {
-        val (speech, endsInside) = References.blank(analysis.speech, referencesBefore[page] ?: false)
+    suspend fun readableSpeech(page: Int, analysis: PageAnalysis): String {
+        // Reading that starts here, perhaps in the middle of a reference list: look at the pages before.
+        val inside = referencesBefore[page] ?: References.startsInside(page) { k -> analysisOf(k)?.speech }
+        val (speech, endsInside) = References.blank(analysis.speech, inside)
         referencesBefore[page + 1] = endsInside
         return speech
     }
@@ -317,7 +319,8 @@ private fun PdfPages(state: AppState, book: BookEntry, pdf: OpenPdf) {
         if (reader.playing) reader.pause()
         scope.launch {
             var p = page
-            while (p < count && p - page <= 3) {
+            // Pages without anything to read (a long reference list) are passed over.
+            while (p < count && p - page <= 10) {
                 val analysis = analysisOf(p) ?: break
                 val units = unitsFor(p, analysis)
                 if (units.isNotEmpty()) {

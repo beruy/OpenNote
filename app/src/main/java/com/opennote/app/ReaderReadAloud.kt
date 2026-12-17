@@ -120,7 +120,8 @@ class NotebookReadAloud(
         starting?.cancel()
         starting = scope.launch {
             var p = from
-            while (p < pages.size && p - from <= 3) {
+            // Pages without anything to read (a long reference list) are passed over.
+            while (p < pages.size && p - from <= 10) {
                 val units = try {
                     unitsFor(p)
                 } catch (e: CancellationException) {
@@ -247,13 +248,22 @@ class NotebookReadAloud(
     /** The text of one page as it is read; blocks (PdfBox, text recognition), so call it off the main thread. */
     private fun pageText(index: Int, document: NoteDocument): PageText {
         var analysis: PageAnalysis? = null
+        // Whether the PDF page has text of its own, even if all of it is left out (a reference list).
+        var pdfHasText = false
         val pdf = document.pdfSource()?.let { source ->
             val file = PdfDocuments.file(source.id)
             if (!file.isFile) return@let null
             val found = runCatching { analyzer(source.id, file).analyze(source.page) }.getOrNull() ?: return@let null
             analysis = found
+            pdfHasText = found.speech.isNotBlank()
+            // Reading that starts here, perhaps in the middle of a reference list: look at the pages before.
+            val inside = referencesBefore[index] ?: References.startsInside(index) { k ->
+                if (k == index) return@startsInside found.speech
+                val earlier = pages.getOrNull(k)?.pdfSource()?.takeIf { it.id == source.id } ?: return@startsInside null
+                runCatching { analyzer(source.id, file).analyze(earlier.page).speech }.getOrNull()
+            }
             // A reference list is blanked out with spaces, so positions still match the page analysis.
-            val (speech, endsInside) = References.blank(found.speech, referencesBefore[index] ?: false)
+            val (speech, endsInside) = References.blank(found.speech, inside)
             referencesBefore[index + 1] = endsInside
             speech
         }
@@ -273,7 +283,8 @@ class NotebookReadAloud(
             typed += (start until text.length) to Box(left, top, right, bottom)
         }
         val layout = PageLayout(analysis.takeIf { pdfLength > 0 }, pdfLength, typed)
-        if (text.isNotBlank()) return PageText(text.toString(), layout)
+        // A page whose text was all left out is not read by text recognition either.
+        if (text.isNotBlank() || pdfHasText) return PageText(text.toString(), layout)
         // A scanned page or a photo of a page: the text recognized on the tablet (not highlighted).
         val recognized = if (document.strokes.any { it.tool == InkTool.IMAGE || it.isBackground })
             runCatching { NoteFiles.recognizeText(document) }.getOrDefault("") else ""
