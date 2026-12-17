@@ -97,13 +97,23 @@ object SentenceSplitter {
 class SpeechNormalizer(private val dictionary: Map<String, String> = emptyMap()) {
 
     fun normalize(input: String): String {
-        var s = plainMathLetters(input)
+        var s = dropDefinedAbbreviations(plainMathLetters(input))
         for ((term, spoken) in dictionary.entries.sortedByDescending { it.key.length }) {
             if (term.isBlank()) continue
             s = Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(term) + "(?![\\p{L}\\p{N}])").replace(s) { spoken }
         }
+        // Words the voices say wrongly, spelled as they sound; the user's own list above wins.
+        for ((word, spoken) in RESPELLED) {
+            s = Regex("(?<![\\p{L}])" + word + "(?![\\p{L}])", RegexOption.IGNORE_CASE).replace(s) { m ->
+                if (m.value[0].isUpperCase()) spoken.replaceFirstChar { it.uppercaseChar() } else spoken
+            }
+        }
         // Citations like [12] or [3, 5–7] are not read.
         s = Regex("""\s*\[\d+(?:\s*[,–-]\s*\d+)*\]""").replace(s, "")
+        // Nor author–year citations like (Kim et al., 2019) or (see Geim and Novoselov 2007; Lee, 2010a);
+        // in "Kim et al. (2019) showed" only the year goes.
+        s = AUTHOR_YEAR_CITATION.replace(s, "")
+        s = YEAR_AFTER_NAMES.replace(s, "")
         s = s.replace(Regex("""\(cid:\d+\)"""), " ")
         // Paper abbreviations
         for ((pattern, replacement) in ABBREVIATIONS) s = pattern.replace(s, replacement)
@@ -139,6 +149,60 @@ class SpeechNormalizer(private val dictionary: Map<String, String> = emptyMap())
         s = Regex("""~\s*(?=\d)""").replace(s, "about ")
         for ((letter, name) in GREEK) s = s.replace(letter, " $name ")
         return s.replace(Regex("""\s{2,}"""), " ").replace(Regex("""\s+([,.;:!?])"""), "$1").trim()
+    }
+
+    /**
+     * An abbreviation in parentheses right after the words it stands for is not read:
+     * "density of states (DOS)" -> "density of states", "van der Waals (vdW)" -> "van der Waals".
+     * Other parentheses ("(a)", "(SEM images)", "(MoS2)") stay.
+     */
+    private fun dropDefinedAbbreviations(text: String): String {
+        if ('(' !in text) return text
+        return DEFINED_ABBREVIATION.replace(text) { m ->
+            val before = text.substring(0, m.range.first).takeLast(160)
+            val short = m.groupValues[1]
+            if (standsFor(short, before) || isChemicalNamed(short, before)) "" else m.value
+        }
+    }
+
+    /**
+     * Whether [short] is the symbol or formula of the chemical just named in [before]:
+     * "molybdenum (Mo)", "tungsten (W)", "molybdenum disulfide (MoS2)", "sodium hydroxide (NaOH)".
+     */
+    private fun isChemicalNamed(short: String, before: String): Boolean {
+        val words = before.trim().split(Regex("""[\s\-–]+""")).takeLast(3).map { word -> word.lowercase().filter { it.isLetter() } }
+        ELEMENTS[short]?.let { names -> return words.lastOrNull() in names }
+        val parts = FORMULA_PART.findAll(short).toList()
+        if (parts.joinToString("") { it.value } != short || parts.size < 2 && parts.none { it.groupValues[2].isNotEmpty() }) return false
+        if (parts.any { it.groupValues[1] !in ELEMENTS }) return false
+        // The name of a compound has an element in it (molybdenum, sodium) or a chemical ending (disulfide).
+        return words.any { word ->
+            ELEMENTS.values.any { names -> names.any { word.startsWith(it.take(5)) } } || CHEMICAL_ENDINGS.any { word.endsWith(it) }
+        }
+    }
+
+    /**
+     * Whether [abbreviation] stands for the words just before it ([before]): its letters appear in
+     * them in order, the first one starting a word (the Schwartz–Hearst rule). Only short forms with
+     * capitals count, so a word in parentheses like "(Continued)" is not taken for one.
+     */
+    private fun standsFor(abbreviation: String, before: String): Boolean {
+        val capitals = abbreviation.count { it.isUpperCase() }
+        if (capitals == 0 || capitals == 1 && abbreviation.length > 4) return false
+        // A plural: TMDs, FETs.
+        val short = (if (abbreviation.length > 2 && abbreviation.endsWith('s') && abbreviation[abbreviation.length - 2].isUpperCase())
+            abbreviation.dropLast(1) else abbreviation).filter { it.isLetterOrDigit() }.lowercase()
+        if (short.length < 2) return false
+        val words = before.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        val long = words.takeLast(minOf(short.length + 5, short.length * 2)).joinToString(" ").lowercase()
+        var l = long.lastIndex
+        for (s in short.indices.reversed()) {
+            val c = short[s]
+            while (l >= 0 && (long[l] != c || s == 0 && l > 0 && long[l - 1].isLetterOrDigit())) l--
+            if (l < 0) return false
+            l--
+        }
+        return true
     }
 
     /**
@@ -240,6 +304,46 @@ class SpeechNormalizer(private val dictionary: Map<String, String> = emptyMap())
             "at%" to ("atomic percent" to "atomic percent"),
             "%" to ("percent" to "percent"),
         )
+
+        private val DEFINED_ABBREVIATION = Regex("""\s*\(([A-Za-z][A-Za-z0-9-]{0,9})\)""")
+        private val FORMULA_PART = Regex("""([A-Z][a-z]?)(\d*)""")
+        private val CHEMICAL_ENDINGS = listOf("ide", "ides", "ate", "ates", "ite", "ites")
+
+        /** Element symbols and their English names. */
+        private val ELEMENTS: Map<String, List<String>> = (
+            "H hydrogen;He helium;Li lithium;Be beryllium;B boron;C carbon;N nitrogen;O oxygen;F fluorine;Ne neon;" +
+                "Na sodium;Mg magnesium;Al aluminum,aluminium;Si silicon;P phosphorus;S sulfur,sulphur;Cl chlorine;Ar argon;" +
+                "K potassium;Ca calcium;Sc scandium;Ti titanium;V vanadium;Cr chromium;Mn manganese;Fe iron;Co cobalt;" +
+                "Ni nickel;Cu copper;Zn zinc;Ga gallium;Ge germanium;As arsenic;Se selenium;Br bromine;Kr krypton;" +
+                "Rb rubidium;Sr strontium;Y yttrium;Zr zirconium;Nb niobium;Mo molybdenum;Tc technetium;Ru ruthenium;" +
+                "Rh rhodium;Pd palladium;Ag silver;Cd cadmium;In indium;Sn tin;Sb antimony;Te tellurium;I iodine;Xe xenon;" +
+                "Cs cesium,caesium;Ba barium;La lanthanum;Ce cerium;Pr praseodymium;Nd neodymium;Pm promethium;" +
+                "Sm samarium;Eu europium;Gd gadolinium;Tb terbium;Dy dysprosium;Ho holmium;Er erbium;Tm thulium;" +
+                "Yb ytterbium;Lu lutetium;Hf hafnium;Ta tantalum;W tungsten,wolfram;Re rhenium;Os osmium;Ir iridium;" +
+                "Pt platinum;Au gold;Hg mercury;Tl thallium;Pb lead;Bi bismuth;Po polonium;Rn radon;Ra radium;" +
+                "Th thorium;U uranium;Pu plutonium"
+            ).split(';').associate { entry -> entry.substringBefore(' ') to entry.substringAfter(' ').split(',') }
+
+        /** Words some voices say wrongly, written as they are said. */
+        private val RESPELLED = listOf(
+            "epitaxy" to "eppi-taxi",
+            "epitaxial" to "eppi-taxial",
+            "semiconductors" to "semi conductors",
+            "semiconductor" to "semi conductor",
+            "disulfur" to "die sulfur",
+            "disulfides" to "die sulfides",
+            "disulfide" to "die sulfide",
+        )
+
+        private const val NAME = """\p{Lu}[\p{L}'’-]+"""
+        private const val YEAR = """(?:19|20)\d{2}[a-z]?"""
+        /** An author: perhaps initials, then one to three capitalized words ("X. Chen", "Van Khai", "Oliva-Leyva"). */
+        private const val AUTHOR = """(?:\p{Lu}\.\s*)*$NAME(?:\s+$NAME){0,2}"""
+        private const val CITED = """$AUTHOR(?:\s*,\s*$AUTHOR|\s*,?\s+(?:and|&)\s+$AUTHOR)*(?:,?\s+et\s+al\.?)?,?\s+$YEAR(?:\s*,\s*$YEAR)*"""
+        private val AUTHOR_YEAR_CITATION = Regex(
+            """\s*\((?:(?:e\.g\.|see(?:\s+also)?|cf\.|reviewed\s+in)\s*,?\s*)?$CITED(?:\s*;\s*$CITED)*\)""",
+        )
+        private val YEAR_AFTER_NAMES = Regex("""(?<=\p{L}|\p{L}\.)\s*\($YEAR\)(?=[\s,.;:])""")
 
         private val UNIT_PATTERN = Regex(
             """(\d+(?:\.\d+)?)\s?(""" + UNITS.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } +

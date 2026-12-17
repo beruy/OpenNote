@@ -42,6 +42,29 @@ class TextPrepTest {
     }
 
     @Test
+    fun leavesOutAbbreviationsDefinedInParentheses() {
+        assertEquals("the density of states is flat", normalizer.normalize("the density of states (DOS) is flat"))
+        assertEquals("transition metal dichalcogenides and van der Waals forces",
+            normalizer.normalize("transition metal dichalcogenides (TMDs) and van der Waals (vdW) forces"))
+        assertEquals("metal-organic chemical vapor deposition.", normalizer.normalize("metal-organic chemical vapor deposition (MOCVD)."))
+        assertEquals("panel (a) and the images (S E M images)", normalizer.normalize("panel (a) and the images (SEM images)"))
+        assertEquals("Eppi-taxi on a semi conductor", normalizer.normalize("Epitaxy on a semiconductor"))
+        assertEquals("molybdenum and tungsten vacancies", normalizer.normalize("molybdenum (Mo) and tungsten (W) vacancies"))
+        assertEquals("Molybdenum die sulfide was grown", normalizer.normalize("Molybdenum disulfide (MoS2) was grown"))
+        assertEquals("die sulfur vacancies", normalizer.normalize("disulfur vacancies"))
+        assertEquals("sample (S1) and panel (B)", normalizer.normalize("sample (S1) and panel (B)"))
+    }
+
+    @Test
+    fun leavesOutAuthorYearCitations() {
+        assertEquals("Graphene was isolated in 2004.", normalizer.normalize("Graphene was isolated in 2004 (Novoselov et al., 2004)."))
+        assertEquals("Such stacks are common and stable.",
+            normalizer.normalize("Such stacks are common (e.g., Geim and Novoselov 2007; Lee, 2010a) and stable."))
+        assertEquals("Kim et al showed that the gap closes.", normalizer.normalize("Kim et al. (2019) showed that the gap closes."))
+        assertEquals("The sample (A) was annealed.", normalizer.normalize("The sample (A) was annealed."))
+    }
+
+    @Test
     fun trimsTheTailAfterTheLastWord() {
         val rate = 24_000
         val speech = FloatArray(rate / 2) { i -> 0.5f * sin(2 * PI * 220 * i / rate).toFloat() }

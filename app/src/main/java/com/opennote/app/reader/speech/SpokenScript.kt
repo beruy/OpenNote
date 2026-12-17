@@ -58,7 +58,7 @@ class SpokenScript(
 
     companion object {
         /** Raise when the prompt changes, so earlier results are not reused. */
-        const val PROMPT_VERSION = 2
+        const val PROMPT_VERSION = 3
 
         fun systemPrompt(pronunciations: Map<String, String>): String = buildString {
             append("You prepare the text of one page of a scientific paper or book so that an English text-to-speech voice can read it aloud ")
@@ -73,7 +73,9 @@ class SpokenScript(
             append("Acronyms that are spoken letter by letter (DFT, NEGF) are written with spaces between the letters (D F T); acronyms said as words stay as they are.\n")
             append("- Short inline math is read naturally (N_z = 4 -> N sub z equals 4). Markers like \"(Equation 3.)\" stand for displayed equations: ")
             append("write each as its own sentence \"Equation 3.\" and never read the equation itself.\n")
-            append("- Remove citation marks ([12], [4-6], superscript reference numbers), footnote marks, journal names with volume and page, ")
+            append("- Remove citation marks ([12], [4-6], (Kim et al., 2019), (Geim and Novoselov 2007; Lee, 2010), superscript reference numbers; ")
+            append("in \"Kim et al. (2019) showed\" keep the names and drop the year), footnote marks, journal names with volume and page, ")
+            append("abbreviations in parentheses right after the words they stand for (density of states (DOS) -> density of states), ")
             append("copyright lines, DOIs, URLs, e-mail addresses, and stray labels or numbers left over from figures and tables.\n")
             append("- Join words broken by a line-end hyphen and sentences broken by a column or page change.\n")
             append("- Running heads and page numbers at the page margins were already removed, so keep every title that is left, even when it repeats the book's or the chapter's name: ")
